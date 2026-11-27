@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Home, Lock, Settings, Plus, ShieldCheck } from "lucide-react";
 import { api } from "../lib/api";
 import { encryptText, decryptText } from "../lib/crypto";
 import { useAuth } from "../context/AuthContext";
+import AppShell from "../components/AppShell";
 import PinModal from "../components/PinModal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import CredentialCard from "../components/CredentialCard";
-
+ 
 const EMPTY = { siteName: "", accountUsername: "", password: "" };
-
+ 
 export default function Vault() {
   const { cryptoKey, logout } = useAuth();
   const [entries, setEntries] = useState([]);
@@ -17,7 +18,7 @@ export default function Vault() {
   const [form, setForm] = useState(null); // null or { id?, ...fields }
   const [confirm, setConfirm] = useState(null);
   const [pinReq, setPinReq] = useState(null);
-
+ 
   async function load() {
     try {
       const data = await api("/vault");
@@ -26,16 +27,16 @@ export default function Vault() {
       setError(err.message);
     }
   }
-
+ 
   useEffect(() => {
     load();
   }, []);
-
+ 
   // Opens the PIN modal and resolves with a PIN token
   function requestPin() {
     return new Promise((resolve, reject) => setPinReq({ resolve, reject }));
   }
-
+ 
   // Runs an action only after the PIN is verified
   async function withPin(fn) {
     setError("");
@@ -46,7 +47,7 @@ export default function Vault() {
       if (err.message !== "cancelled") setError(err.message);
     }
   }
-
+ 
   function hide(id) {
     setRevealed((r) => {
       const copy = { ...r };
@@ -54,13 +55,13 @@ export default function Vault() {
       return copy;
     });
   }
-
+ 
   async function readEntry(id, pinToken) {
     const { entry } = await api(`/vault/${id}`, { pinToken });
     const password = await decryptText(cryptoKey, entry.password_encrypted, entry.iv);
     return { entry, password };
   }
-
+ 
   function reveal(id) {
     withPin(async (pinToken) => {
       const { password } = await readEntry(id, pinToken);
@@ -68,7 +69,7 @@ export default function Vault() {
       setTimeout(() => hide(id), 15000);
     });
   }
-
+ 
   function startEdit(id) {
     withPin(async (pinToken) => {
       const { entry, password } = await readEntry(id, pinToken);
@@ -80,7 +81,7 @@ export default function Vault() {
       });
     });
   }
-
+ 
   function submitForm(e) {
     e.preventDefault();
     const editing = Boolean(form.id);
@@ -107,7 +108,7 @@ export default function Vault() {
         }),
     });
   }
-
+ 
   function startDelete(entry) {
     setConfirm({
       title: "Delete this credential?",
@@ -122,52 +123,76 @@ export default function Vault() {
         }),
     });
   }
-
-  const input = "w-full border rounded px-3 py-2";
-
+ 
+  const nav = [
+    { label: "Dashboard", icon: Home, to: "/dashboard" },
+    { label: "My Vault", icon: Lock, to: "/vault", active: true },
+    { label: "Settings", icon: Settings, disabled: true },
+  ];
+ 
+  const footer = (
+    <div className="bg-panel-2/60 border border-line rounded-2xl p-4 flex items-start gap-3">
+      <ShieldCheck className="text-green-400 shrink-0" size={28} />
+      <div>
+        <p className="text-sm font-semibold text-green-300">Stay Secure!</p>
+        <p className="text-xs text-muted">Keep your passwords safe and updated.</p>
+      </div>
+    </div>
+  );
+ 
+  const input =
+    "w-full bg-night border border-line text-white rounded-xl px-3 py-2.5 text-sm placeholder:text-muted focus:outline-none focus:border-accent";
+ 
   return (
-    <div className="min-h-screen bg-slate-100 p-4">
-      <div className="max-w-3xl mx-auto space-y-4">
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold text-slate-800">My Vault</h1>
-          <div className="flex items-center gap-3 text-sm">
-            <Link to="/dashboard" className="text-blue-600 underline">Dashboard</Link>
-            <button onClick={logout} className="text-slate-600 underline">Log out</button>
-          </div>
+    <AppShell nav={nav} onLogout={logout} footer={footer}>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold font-serif">My Vault</h1>
+          <p className="text-sm text-muted">Securely store and manage your credentials.</p>
         </div>
-
-        {error && <p className="text-sm text-red-600 bg-red-50 p-2 rounded">{error}</p>}
-
         <button
           onClick={() => setForm(EMPTY)}
-          className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+          className="bg-accent hover:bg-accent-2 text-white text-sm font-semibold px-5 py-3 rounded-xl flex items-center gap-2 transition shrink-0"
         >
-          + Add credential
+          <Plus size={16} /> Add credential
         </button>
-
-        {entries.length === 0 ? (
-          <p className="text-slate-500">No saved credentials yet.</p>
-        ) : (
-          <div className="space-y-3">
-            {entries.map((entry) => (
-              <CredentialCard
-                key={entry.id}
-                entry={entry}
-                password={revealed[entry.id]}
-                onReveal={() => reveal(entry.id)}
-                onHide={() => hide(entry.id)}
-                onEdit={() => startEdit(entry.id)}
-                onDelete={() => startDelete(entry)}
-              />
-            ))}
-          </div>
-        )}
       </div>
-
+ 
+      {error && (
+        <p className="text-sm text-red-300 bg-red-500/10 border border-red-500/30 p-3 rounded-xl">
+          {error}
+        </p>
+      )}
+ 
+      {entries.length === 0 ? (
+        <div className="bg-panel-2/60 border border-dashed border-line rounded-2xl p-10 text-center">
+          <Lock size={32} className="text-gold mx-auto mb-3" />
+          <p className="font-bold font-serif text-lg">Your vault is empty</p>
+          <p className="text-sm text-muted">Add your first credential to get started.</p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {entries.map((entry) => (
+            <CredentialCard
+              key={entry.id}
+              entry={entry}
+              password={revealed[entry.id]}
+              onReveal={() => reveal(entry.id)}
+              onHide={() => hide(entry.id)}
+              onEdit={() => startEdit(entry.id)}
+              onDelete={() => startDelete(entry)}
+            />
+          ))}
+        </div>
+      )}
+ 
       {form && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-40">
-          <form onSubmit={submitForm} className="bg-white rounded-xl shadow p-6 w-full max-w-sm space-y-4">
-            <h2 className="text-lg font-bold text-slate-800">
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-40">
+          <form
+            onSubmit={submitForm}
+            className="bg-panel border border-line text-white rounded-2xl shadow-xl p-6 w-full max-w-sm space-y-4"
+          >
+            <h2 className="text-lg font-bold font-serif">
               {form.id ? "Edit credential" : "Add credential"}
             </h2>
             <input
@@ -193,17 +218,24 @@ export default function Vault() {
               required
             />
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setForm(null)} className="px-4 py-2 rounded border text-slate-700">
+              <button
+                type="button"
+                onClick={() => setForm(null)}
+                className="px-4 py-2 rounded-xl border border-line text-muted hover:text-white"
+              >
                 Cancel
               </button>
-              <button type="submit" className="px-4 py-2 rounded bg-blue-600 text-white">
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-xl bg-accent hover:bg-accent-2 text-white font-semibold"
+              >
                 {form.id ? "Save" : "Add"}
               </button>
             </div>
           </form>
         </div>
       )}
-
+ 
       {confirm && (
         <ConfirmDialog
           {...confirm}
@@ -215,7 +247,7 @@ export default function Vault() {
           }}
         />
       )}
-
+ 
       {pinReq && (
         <PinModal
           onVerified={(token) => {
@@ -228,6 +260,7 @@ export default function Vault() {
           }}
         />
       )}
-    </div>
+    </AppShell>
   );
 }
+ 

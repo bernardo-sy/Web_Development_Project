@@ -1,18 +1,70 @@
 import { useEffect, useState } from "react";
+import { Users, ScrollText, Settings, Crown, ArrowRight } from "lucide-react";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
+import AppShell from "../components/AppShell";
 import PinModal from "../components/PinModal";
 
-const BADGE = {
-  active: "bg-green-100 text-green-700",
-  locked: "bg-yellow-100 text-yellow-700",
-  suspended: "bg-orange-100 text-orange-700",
+const STATUS_BADGE = {
+  active: "bg-green-500/15 text-green-300",
+  locked: "bg-yellow-500/15 text-yellow-300",
+  suspended: "bg-orange-500/15 text-orange-300",
+};
+
+const ACTION_BADGE = {
+  delete: "bg-red-500",
+  lock: "bg-blue-500",
+  unlock: "bg-green-500",
+  suspend: "bg-orange-500",
 };
 
 const LABEL = { lock: "Lock", suspend: "Suspend", unlock: "Unlock", delete: "Delete permanently" };
 
+function LogTable({ rows }) {
+  if (rows.length === 0) {
+    return <p className="text-sm text-muted">No admin actions yet.</p>;
+  }
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="text-left text-muted border-b border-line">
+            <th className="py-3 font-medium">Date &amp; Time</th>
+            <th className="font-medium">User</th>
+            <th className="font-medium">Action</th>
+            <th className="font-medium">Reason</th>
+            <th className="font-medium">Admin</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((l) => (
+            <tr key={l.id} className="border-b border-line last:border-0">
+              <td className="py-3 pr-4 whitespace-nowrap">
+                {new Date(l.created_at).toLocaleString()}
+              </td>
+              <td className="pr-4">{l.target_email}</td>
+              <td className="pr-4">
+                <span
+                  className={`px-2.5 py-1 rounded text-xs font-semibold capitalize ${
+                    ACTION_BADGE[l.action] || "bg-slate-500"
+                  }`}
+                >
+                  {l.action}
+                </span>
+              </td>
+              <td className="pr-4 text-muted">{l.reason || "—"}</td>
+              <td className="text-muted">{l.admin_email}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export default function AdminPanel() {
   const { admin, logout } = useAuth();
+  const [tab, setTab] = useState("users"); // "users" or "audit"
   const [users, setUsers] = useState([]);
   const [logs, setLogs] = useState([]);
   const [error, setError] = useState("");
@@ -84,110 +136,145 @@ export default function AdminPanel() {
     }
   }
 
-  const btn = "px-2 py-1 text-xs rounded border";
+  const nav = [
+    { label: "Users", icon: Users, active: tab === "users", onClick: () => setTab("users") },
+    { label: "Audit Log", icon: ScrollText, active: tab === "audit", onClick: () => setTab("audit") },
+    { label: "System Settings", icon: Settings, disabled: true },
+  ];
+
+  const footer = (
+    <div className="bg-panel-2/60 border border-line rounded-2xl p-4">
+      <p className="text-sm font-semibold text-gold flex items-center gap-2">
+        <Crown size={16} /> Admin Mode
+      </p>
+      <p className="text-xs text-muted mt-1">Manage users and monitor activity.</p>
+    </div>
+  );
+
+  const btn = "px-2.5 py-1 text-xs rounded-lg border border-line text-muted hover:text-white hover:bg-panel-2 transition";
 
   return (
-    <div className="min-h-screen bg-slate-100 p-4">
-      <div className="max-w-5xl mx-auto space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-800">Admin Panel</h1>
-            <p className="text-sm text-slate-500">{admin.email}</p>
-          </div>
-          <button onClick={logout} className="text-sm text-slate-600 underline">Log out</button>
+    <AppShell nav={nav} onLogout={logout} footer={footer}>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold font-serif">Admin Panel</h1>
+          <p className="text-sm text-muted">Manage users and monitor activity.</p>
         </div>
-
-        {error && <p className="text-sm text-red-600 bg-red-50 p-2 rounded">{error}</p>}
-        {notice && <p className="text-sm text-green-700 bg-green-50 p-2 rounded">{notice}</p>}
-
-        <div className="bg-white rounded-xl shadow p-4 overflow-x-auto">
-          <h2 className="font-semibold text-slate-800 mb-3">Users</h2>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-slate-500 border-b">
-                <th className="py-2">Email</th>
-                <th>Status</th>
-                <th>Passwords</th>
-                <th>Joined</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {users.map((u) => (
-                <tr key={u.id} className="border-b last:border-0">
-                  <td className="py-2">{u.email}</td>
-                  <td>
-                    <span className={`px-2 py-0.5 rounded text-xs ${BADGE[u.status] || ""}`}>
-                      {u.status}
-                    </span>
-                  </td>
-                  <td>{u.entry_count}</td>
-                  <td>{new Date(u.created_at).toLocaleDateString()}</td>
-                  <td>
-                    <div className="flex flex-wrap gap-1">
-                      {u.status === "active" ? (
-                        <>
-                          <button onClick={() => open(u, "lock")} className={btn}>Lock</button>
-                          <button onClick={() => open(u, "suspend")} className={btn}>Suspend</button>
-                        </>
-                      ) : (
-                        <button onClick={() => open(u, "unlock")} className={btn}>Unlock</button>
-                      )}
-                      <button onClick={() => open(u, "delete")} className={`${btn} text-red-600 border-red-300`}>
-                        Delete
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="bg-white rounded-xl shadow p-4 overflow-x-auto">
-          <h2 className="font-semibold text-slate-800 mb-3">Audit log</h2>
-          {logs.length === 0 ? (
-            <p className="text-slate-500 text-sm">No admin actions yet.</p>
-          ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-slate-500 border-b">
-                  <th className="py-2">When</th>
-                  <th>Admin</th>
-                  <th>Action</th>
-                  <th>User</th>
-                  <th>Reason</th>
-                </tr>
-              </thead>
-              <tbody>
-                {logs.map((l) => (
-                  <tr key={l.id} className="border-b last:border-0">
-                    <td className="py-2">{new Date(l.created_at).toLocaleString()}</td>
-                    <td>{l.admin_email}</td>
-                    <td>{l.action}</td>
-                    <td>{l.target_email}</td>
-                    <td>{l.reason || "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
+        <span className="text-sm text-muted bg-panel-2/60 border border-line rounded-full px-4 py-2">
+          {admin.email}
+        </span>
       </div>
 
+      {error && (
+        <p className="text-sm text-red-300 bg-red-500/10 border border-red-500/30 p-3 rounded-xl">
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p className="text-sm text-green-300 bg-green-500/10 border border-green-500/30 p-3 rounded-xl">
+          {notice}
+        </p>
+      )}
+
+      {tab === "users" ? (
+        <>
+          <div className="bg-panel-2/60 border border-line rounded-2xl p-5 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="w-14 h-14 rounded-2xl bg-accent flex items-center justify-center shrink-0">
+                <Users size={26} />
+              </div>
+              <div>
+                <p className="font-bold font-serif text-lg">Users</p>
+                <p className="text-xs text-muted">Total Users</p>
+                <p className="text-3xl font-bold font-serif">{users.length}</p>
+              </div>
+            </div>
+            <button
+              onClick={() =>
+                document.getElementById("manage-users")?.scrollIntoView({ behavior: "smooth" })
+              }
+              className="bg-accent hover:bg-accent-2 text-white text-sm font-semibold px-5 py-3 rounded-xl flex items-center gap-2 transition"
+            >
+              Manage Users <ArrowRight size={16} />
+            </button>
+          </div>
+
+          <div id="manage-users" className="bg-panel-2/60 border border-line rounded-2xl p-5">
+            <h2 className="font-bold font-serif text-lg mb-3">Manage Users</h2>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-muted border-b border-line">
+                    <th className="py-3 font-medium">Email</th>
+                    <th className="font-medium">Status</th>
+                    <th className="font-medium">Passwords</th>
+                    <th className="font-medium">Joined</th>
+                    <th className="font-medium">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {users.map((u) => (
+                    <tr key={u.id} className="border-b border-line last:border-0">
+                      <td className="py-3 pr-4">{u.email}</td>
+                      <td className="pr-4">
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
+                            STATUS_BADGE[u.status] || ""
+                          }`}
+                        >
+                          {u.status}
+                        </span>
+                      </td>
+                      <td className="pr-4">{u.entry_count}</td>
+                      <td className="pr-4">{new Date(u.created_at).toLocaleDateString()}</td>
+                      <td>
+                        <div className="flex flex-wrap gap-1.5">
+                          {u.status === "active" ? (
+                            <>
+                              <button onClick={() => open(u, "lock")} className={btn}>Lock</button>
+                              <button onClick={() => open(u, "suspend")} className={btn}>Suspend</button>
+                            </>
+                          ) : (
+                            <button onClick={() => open(u, "unlock")} className={btn}>Unlock</button>
+                          )}
+                          <button
+                            onClick={() => open(u, "delete")}
+                            className="px-2.5 py-1 text-xs rounded-lg border border-red-500/40 text-red-300 hover:bg-red-500/10 transition"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      ) : (
+        <div className="bg-panel-2/60 border border-line rounded-2xl p-5">
+          <h2 className="font-bold font-serif text-lg mb-3">Audit Log</h2>
+          <LogTable rows={logs} />
+        </div>
+      )}
+
       {pending && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-40">
-          <form onSubmit={submit} className="bg-white rounded-xl shadow p-6 w-full max-w-sm space-y-4">
-            <h2 className="text-lg font-bold text-slate-800">
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-40">
+          <form
+            onSubmit={submit}
+            className="bg-panel border border-line text-white rounded-2xl shadow-xl p-6 w-full max-w-sm space-y-4"
+          >
+            <h2 className="text-lg font-bold font-serif">
               {LABEL[pending.type]}: {pending.target.email}
             </h2>
             {pending.type === "delete" && (
-              <p className="text-sm text-red-600">
+              <p className="text-sm text-red-300">
                 This permanently deletes the account and all of its saved passwords. It cannot be undone.
               </p>
             )}
             <textarea
-              className="w-full border rounded px-3 py-2"
+              className="w-full bg-night border border-line text-white rounded-xl px-3 py-2 text-sm placeholder:text-muted focus:outline-none focus:border-accent"
               rows={3}
               placeholder={pending.type === "unlock" ? "Reason (optional)" : "Reason (required)"}
               value={reason}
@@ -195,16 +282,20 @@ export default function AdminPanel() {
               required={pending.type !== "unlock"}
               maxLength={500}
             />
-            <p className="text-xs text-slate-500">You will be asked for your admin PIN next.</p>
+            <p className="text-xs text-muted">You will be asked for your admin PIN next.</p>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setPending(null)} className="px-4 py-2 rounded border text-slate-700">
+              <button
+                type="button"
+                onClick={() => setPending(null)}
+                className="px-4 py-2 rounded-xl border border-line text-muted hover:text-white"
+              >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={busy}
-                className={`px-4 py-2 rounded text-white disabled:opacity-50 ${
-                  pending.type === "delete" ? "bg-red-600 hover:bg-red-700" : "bg-blue-600 hover:bg-blue-700"
+                className={`px-4 py-2 rounded-xl text-white font-semibold disabled:opacity-50 ${
+                  pending.type === "delete" ? "bg-red-600 hover:bg-red-700" : "bg-accent hover:bg-accent-2"
                 }`}
               >
                 {busy ? "Working..." : "Continue"}
@@ -221,6 +312,6 @@ export default function AdminPanel() {
           onCancel={() => setAskPin(false)}
         />
       )}
-    </div>
+    </AppShell>
   );
 }
