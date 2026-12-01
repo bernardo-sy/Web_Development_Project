@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import PinTestPrompt from "../components/PinTestPrompt";
+
 import {
   Home,
   Lock,
@@ -22,7 +24,7 @@ const fmtTime = (d) =>
   d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
  
 export default function Dashboard() {
-  const { user, logout } = useAuth();
+  const { user, logout, pinTestDismissed } = useAuth();
   const [data, setData] = useState({ total: 0, entries: [] });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -186,6 +188,8 @@ export default function Dashboard() {
           )}
         </div>
       </div>
+      {!user.pinTested && !pinTestDismissed && <PinTestPrompt />}
+
     </AppShell>
   );
 }

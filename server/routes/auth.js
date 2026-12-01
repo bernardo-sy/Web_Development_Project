@@ -3,6 +3,7 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import pool from "../db.js";
+import { requirePin } from "../middleware/pin.js";
 import { requireAuth } from "../middleware/auth.js";
 
 const router = Router();
@@ -84,8 +85,8 @@ router.post("/login", async (req, res) => {
       user: {
         id: user.id,
         email: user.email,
-        role: user.role,
         encryptionSalt: user.encryption_salt,
+        pinTested: Boolean(user.pin_tested),
       },
     });
   } catch (err) {
@@ -161,6 +162,17 @@ router.post("/verify-pin", requireAuth, async (req, res) => {
         { expiresIn: "2m" }
     );
     res.json({ pinToken });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
+// POST /api/auth/pin-tested (needs login token AND a valid PIN token)
+router.post("/pin-tested", requireAuth, requirePin, async (req, res) => {
+  try {
+    await pool.query("UPDATE users SET pin_tested = 1 WHERE id = ?", [req.user.id]);
+    res.json({ message: "PIN test completed" });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Server error" });
