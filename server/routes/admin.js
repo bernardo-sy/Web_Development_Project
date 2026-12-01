@@ -242,4 +242,26 @@ router.get("/logs", async (req, res) => {
   }
 });
 
+// GET /api/admin/activity: recent sign ups and password additions
+// Shows only WHO did something and WHEN. Site names, usernames and
+// passwords are never included, so admins still cannot see vault contents.
+router.get("/activity", async (req, res) => {
+  try {
+    const [rows] = await pool.query(
+      `(SELECT 'signup' AS type, u.email, u.created_at AS happened_at
+        FROM users u)
+       UNION ALL
+       (SELECT 'password_added' AS type, u.email, v.created_at AS happened_at
+        FROM vault_entries v
+        JOIN users u ON u.id = v.user_id)
+       ORDER BY happened_at DESC
+       LIMIT 15`
+    );
+    res.json({ activity: rows });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
 export default router;

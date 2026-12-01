@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Users, ScrollText, Settings, Crown, ArrowRight } from "lucide-react";
+import { Home, Users, ScrollText, Settings, Crown, UserPlus, KeyRound } from "lucide-react";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import AppShell from "../components/AppShell";
@@ -18,7 +18,29 @@ const ACTION_BADGE = {
   suspend: "bg-orange-500",
 };
 
+const ACTIVITY = {
+  signup: {
+    icon: UserPlus,
+    tile: "bg-green-500/15 text-green-300",
+    text: "created an account",
+  },
+  password_added: {
+    icon: KeyRound,
+    tile: "bg-accent/20 text-accent-2",
+    text: "added a password to their vault",
+  },
+};
+
 const LABEL = { lock: "Lock", suspend: "Suspend", unlock: "Unlock", delete: "Delete permanently" };
+
+const when = (d) =>
+  new Date(d).toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
 
 function LogTable({ rows }) {
   if (rows.length === 0) {
@@ -64,9 +86,10 @@ function LogTable({ rows }) {
 
 export default function AdminPanel() {
   const { admin, logout } = useAuth();
-  const [tab, setTab] = useState("users"); // "users" or "audit"
+  const [tab, setTab] = useState("dashboard"); // "dashboard" | "users" | "audit"
   const [users, setUsers] = useState([]);
   const [logs, setLogs] = useState([]);
+  const [activity, setActivity] = useState([]);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [pending, setPending] = useState(null); // { target, type }
@@ -81,9 +104,14 @@ export default function AdminPanel() {
 
   async function load() {
     try {
-      const [u, l] = await Promise.all([api("/admin/users"), api("/admin/logs")]);
+      const [u, l, a] = await Promise.all([
+        api("/admin/users"),
+        api("/admin/logs"),
+        api("/admin/activity"),
+      ]);
       setUsers(u.users);
       setLogs(l.logs);
+      setActivity(a.activity);
     } catch (err) {
       fail(err);
     }
@@ -137,7 +165,16 @@ export default function AdminPanel() {
   }
 
   const nav = [
-    { label: "Users", icon: Users, active: tab === "users", onClick: () => setTab("users") },
+    {
+      label: "Dashboard",
+      icon: Home,
+      active: tab === "dashboard",
+      onClick: () => {
+        setTab("dashboard");
+        load(); // refresh so new sign ups and passwords show up
+      },
+    },
+    { label: "Manage Users", icon: Users, active: tab === "users", onClick: () => setTab("users") },
     { label: "Audit Log", icon: ScrollText, active: tab === "audit", onClick: () => setTab("audit") },
     { label: "System Settings", icon: Settings, disabled: true },
   ];
@@ -176,83 +213,107 @@ export default function AdminPanel() {
         </p>
       )}
 
-      {tab === "users" ? (
+      {tab === "dashboard" && (
         <>
-          <div className="bg-panel-2/60 border border-line rounded-2xl p-5 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-accent flex items-center justify-center shrink-0">
-                <Users size={26} />
-              </div>
-              <div>
-                <p className="font-bold font-serif text-lg">Users</p>
-                <p className="text-xs text-muted">Total Users</p>
-                <p className="text-3xl font-bold font-serif">{users.length}</p>
-              </div>
+          <div className="bg-panel-2/60 border border-line rounded-2xl p-5 flex items-center gap-4">
+            <div className="w-14 h-14 rounded-2xl bg-accent flex items-center justify-center shrink-0">
+              <Users size={26} />
             </div>
-            <button
-              onClick={() =>
-                document.getElementById("manage-users")?.scrollIntoView({ behavior: "smooth" })
-              }
-              className="bg-accent hover:bg-accent-2 text-white text-sm font-semibold px-5 py-3 rounded-xl flex items-center gap-2 transition"
-            >
-              Manage Users <ArrowRight size={16} />
-            </button>
+            <div>
+              <p className="font-bold font-serif text-lg">Users</p>
+              <p className="text-xs text-muted">Total Users</p>
+              <p className="text-3xl font-bold font-serif">{users.length}</p>
+            </div>
           </div>
 
-          <div id="manage-users" className="bg-panel-2/60 border border-line rounded-2xl p-5">
-            <h2 className="font-bold font-serif text-lg mb-3">Manage Users</h2>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left text-muted border-b border-line">
-                    <th className="py-3 font-medium">Email</th>
-                    <th className="font-medium">Status</th>
-                    <th className="font-medium">Passwords</th>
-                    <th className="font-medium">Joined</th>
-                    <th className="font-medium">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {users.map((u) => (
-                    <tr key={u.id} className="border-b border-line last:border-0">
-                      <td className="py-3 pr-4">{u.email}</td>
-                      <td className="pr-4">
-                        <span
-                          className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-                            STATUS_BADGE[u.status] || ""
-                          }`}
-                        >
-                          {u.status}
-                        </span>
-                      </td>
-                      <td className="pr-4">{u.entry_count}</td>
-                      <td className="pr-4">{new Date(u.created_at).toLocaleDateString()}</td>
-                      <td>
-                        <div className="flex flex-wrap gap-1.5">
-                          {u.status === "active" ? (
-                            <>
-                              <button onClick={() => open(u, "lock")} className={btn}>Lock</button>
-                              <button onClick={() => open(u, "suspend")} className={btn}>Suspend</button>
-                            </>
-                          ) : (
-                            <button onClick={() => open(u, "unlock")} className={btn}>Unlock</button>
-                          )}
-                          <button
-                            onClick={() => open(u, "delete")}
-                            className="px-2.5 py-1 text-xs rounded-lg border border-red-500/40 text-red-300 hover:bg-red-500/10 transition"
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+          <div className="bg-panel-2/60 border border-line rounded-2xl p-5">
+            <h2 className="font-bold font-serif text-lg mb-4">Recent Activity</h2>
+            {activity.length === 0 ? (
+              <p className="text-sm text-muted">No activity yet.</p>
+            ) : (
+              <ul className="divide-y divide-line">
+                {activity.map((a, i) => {
+                  const meta = ACTIVITY[a.type];
+                  const Icon = meta.icon;
+                  return (
+                    <li key={`${a.type}-${i}`} className="py-3 flex items-center gap-3">
+                      <span
+                        className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${meta.tile}`}
+                      >
+                        <Icon size={16} />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm">
+                          <span className="font-semibold">{a.email}</span>{" "}
+                          <span className="text-muted">{meta.text}</span>
+                        </p>
+                        <p className="text-xs text-muted">{when(a.happened_at)}</p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </div>
         </>
-      ) : (
+      )}
+
+      {tab === "users" && (
+        <div className="bg-panel-2/60 border border-line rounded-2xl p-5">
+          <h2 className="font-bold font-serif text-lg mb-3">Manage Users</h2>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-muted border-b border-line">
+                  <th className="py-3 font-medium">Email</th>
+                  <th className="font-medium">Status</th>
+                  <th className="font-medium">Passwords</th>
+                  <th className="font-medium">Joined</th>
+                  <th className="font-medium">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {users.map((u) => (
+                  <tr key={u.id} className="border-b border-line last:border-0">
+                    <td className="py-3 pr-4">{u.email}</td>
+                    <td className="pr-4">
+                      <span
+                        className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
+                          STATUS_BADGE[u.status] || ""
+                        }`}
+                      >
+                        {u.status}
+                      </span>
+                    </td>
+                    <td className="pr-4">{u.entry_count}</td>
+                    <td className="pr-4">{new Date(u.created_at).toLocaleDateString()}</td>
+                    <td>
+                      <div className="flex flex-wrap gap-1.5">
+                        {u.status === "active" ? (
+                          <>
+                            <button onClick={() => open(u, "lock")} className={btn}>Lock</button>
+                            <button onClick={() => open(u, "suspend")} className={btn}>Suspend</button>
+                          </>
+                        ) : (
+                          <button onClick={() => open(u, "unlock")} className={btn}>Unlock</button>
+                        )}
+                        <button
+                          onClick={() => open(u, "delete")}
+                          className="px-2.5 py-1 text-xs rounded-lg border border-red-500/40 text-red-300 hover:bg-red-500/10 transition"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {tab === "audit" && (
         <div className="bg-panel-2/60 border border-line rounded-2xl p-5">
           <h2 className="font-bold font-serif text-lg mb-3">Audit Log</h2>
           <LogTable rows={logs} />
@@ -315,3 +376,4 @@ export default function AdminPanel() {
     </AppShell>
   );
 }
+
