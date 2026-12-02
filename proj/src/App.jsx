@@ -6,6 +6,7 @@ import Dashboard from "./pages/Dashboard";
 import Vault from "./pages/Vault";
 import AdminPanel from "./pages/AdminPanel";
 import AdminLogin from "./pages/AdminLogin";
+import Settings from "./pages/Settings";
 
 export default function App() {
   return (
@@ -17,6 +18,7 @@ export default function App() {
       <Route path="/admin" element={<ProtectedRoute adminOnly><AdminPanel /></ProtectedRoute>} />
       <Route path="*" element={<Navigate to="/login" replace />} />
       <Route path="/admin/login" element={<AdminLogin />} />
+      <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
     </Routes>
   );
 }

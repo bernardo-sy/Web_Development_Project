@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { Home, Lock, Settings, Plus, ShieldCheck } from "lucide-react";
+import { Lock, Plus } from "lucide-react";
 import { api } from "../lib/api";
 import { encryptText, decryptText } from "../lib/crypto";
 import { useAuth } from "../context/AuthContext";
-import AppShell from "../components/AppShell";
+import UserShell from "../components/UserShell";
 import PinModal from "../components/PinModal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import CredentialCard from "../components/CredentialCard";
@@ -11,7 +11,7 @@ import CredentialCard from "../components/CredentialCard";
 const EMPTY = { siteName: "", accountUsername: "", password: "" };
  
 export default function Vault() {
-  const { cryptoKey, logout } = useAuth();
+  const { cryptoKey } = useAuth();
   const [entries, setEntries] = useState([]);
   const [error, setError] = useState("");
   const [revealed, setRevealed] = useState({}); // { [id]: password }
@@ -124,27 +124,11 @@ export default function Vault() {
     });
   }
  
-  const nav = [
-    { label: "Dashboard", icon: Home, to: "/dashboard" },
-    { label: "My Vault", icon: Lock, to: "/vault", active: true },
-    { label: "Settings", icon: Settings, disabled: true },
-  ];
- 
-  const footer = (
-    <div className="bg-panel-2/60 border border-line rounded-2xl p-4 flex items-start gap-3">
-      <ShieldCheck className="text-green-400 shrink-0" size={28} />
-      <div>
-        <p className="text-sm font-semibold text-green-300">Stay Secure!</p>
-        <p className="text-xs text-muted">Keep your passwords safe and updated.</p>
-      </div>
-    </div>
-  );
- 
   const input =
-    "w-full bg-night border border-line text-white rounded-xl px-3 py-2.5 text-sm placeholder:text-muted focus:outline-none focus:border-accent";
+    "w-full bg-night border border-line text-ink rounded-xl px-3 py-2.5 text-sm placeholder:text-muted focus:outline-none focus:border-accent";
  
   return (
-    <AppShell nav={nav} onLogout={logout} footer={footer}>
+    <UserShell active="vault">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold font-serif">My Vault</h1>
@@ -159,7 +143,7 @@ export default function Vault() {
       </div>
  
       {error && (
-        <p className="text-sm text-red-300 bg-red-500/10 border border-red-500/30 p-3 rounded-xl">
+        <p className="text-sm text-danger bg-danger/10 border border-danger/30 p-3 rounded-xl">
           {error}
         </p>
       )}
@@ -190,7 +174,7 @@ export default function Vault() {
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-40">
           <form
             onSubmit={submitForm}
-            className="bg-panel border border-line text-white rounded-2xl shadow-xl p-6 w-full max-w-sm space-y-4"
+            className="bg-panel border border-line text-ink rounded-2xl shadow-xl p-6 w-full max-w-sm space-y-4"
           >
             <h2 className="text-lg font-bold font-serif">
               {form.id ? "Edit credential" : "Add credential"}
@@ -221,7 +205,7 @@ export default function Vault() {
               <button
                 type="button"
                 onClick={() => setForm(null)}
-                className="px-4 py-2 rounded-xl border border-line text-muted hover:text-white"
+                className="px-4 py-2 rounded-xl border border-line text-muted hover:text-ink"
               >
                 Cancel
               </button>
@@ -260,7 +244,7 @@ export default function Vault() {
           }}
         />
       )}
-    </AppShell>
+    </UserShell>
   );
 }
  

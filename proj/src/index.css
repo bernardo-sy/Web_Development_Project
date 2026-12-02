@@ -1,6 +1,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
  
+/* Default theme = Dark */
 @theme {
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Times New Roman", Times, serif;
@@ -13,8 +14,72 @@
   --color-accent-2: #8b6bff;
   --color-gold: #f6c744;
   --color-muted: #9aa3d4;
+  --color-ink: #ffffff;
+  --color-ok: #22c55e;
+  --color-warn: #f59e0b;
+  --color-danger: #f87171;
+  --color-info: #60a5fa;
+}
+ 
+/* Explicit dark (the Login and Sign Up pages use this so they stay dark) */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-night: #0a0d22;
+  --color-panel: #11153a;
+  --color-panel-2: #171c4a;
+  --color-line: #252b61;
+  --color-accent: #6d4df2;
+  --color-accent-2: #8b6bff;
+  --color-gold: #f6c744;
+  --color-muted: #9aa3d4;
+  --color-ink: #ffffff;
+  --color-ok: #22c55e;
+  --color-warn: #f59e0b;
+  --color-danger: #f87171;
+  --color-info: #60a5fa;
+}
+ 
+/* Light mode */
+[data-theme="light"] {
+  color-scheme: light;
+  --color-night: #e7ebf5;
+  --color-panel: #ffffff;
+  --color-panel-2: #eef1fa;
+  --color-line: #d3d9ea;
+  --color-accent: #6d4df2;
+  --color-accent-2: #5a3de6;
+  --color-gold: #a16207;
+  --color-muted: #5b6488;
+  --color-ink: #1b1f3a;
+  --color-ok: #15803d;
+  --color-warn: #b45309;
+  --color-danger: #dc2626;
+  --color-info: #2563eb;
+}
+ 
+/* Color blind mode (blue color blindness / tritanopia):
+   no blue and no green anywhere, neutral charcoal base,
+   orange + teal + red + gray as the working colors */
+[data-theme="colorblind"] {
+  color-scheme: dark;
+  --color-night: #0e0e10;
+  --color-panel: #18181b;
+  --color-panel-2: #232328;
+  --color-line: #3a3a42;
+  --color-accent: #c2410c;
+  --color-accent-2: #ea580c;
+  --color-gold: #fbbf77;
+  --color-muted: #b4b4bd;
+  --color-ink: #f4f4f5;
+  --color-ok: #2dd4bf;
+  --color-warn: #f59e0b;
+  --color-danger: #ff6b6b;
+  --color-info: #a1a1aa;
 }
  
 body {
   font-family: var(--font-sans);
+  background: var(--color-night);
+  color: var(--color-ink);
 }
+ 

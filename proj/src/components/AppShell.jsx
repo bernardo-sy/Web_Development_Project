@@ -10,7 +10,7 @@ function NavItem({ item }) {
     ? "bg-accent text-white shadow-lg shadow-accent/30"
     : item.disabled
     ? "text-muted/50 cursor-not-allowed"
-    : "text-muted hover:bg-panel-2 hover:text-white";
+    : "text-muted hover:bg-panel-2 hover:text-ink";
  
   const content = (
     <>
@@ -29,7 +29,7 @@ function NavItem({ item }) {
  
 export default function AppShell({ nav, onLogout, footer, children }) {
   return (
-    <div className="min-h-screen bg-night text-white font-sans p-3 md:p-5">
+    <div className="min-h-screen bg-night text-ink font-sans p-3 md:p-5">
       <div className="min-h-[calc(100vh-2.5rem)] rounded-3xl border border-line bg-panel flex flex-col md:flex-row overflow-hidden">
         <aside className="md:w-64 shrink-0 border-b md:border-b-0 md:border-r border-line p-5 flex flex-col gap-6">
           <Logo />
@@ -39,7 +39,7 @@ export default function AppShell({ nav, onLogout, footer, children }) {
             ))}
             <button
               onClick={onLogout}
-              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-muted hover:bg-panel-2 hover:text-white transition"
+              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-muted hover:bg-panel-2 hover:text-ink transition"
             >
               <LogOut size={18} />
               <span>Logout</span>
@@ -48,9 +48,8 @@ export default function AppShell({ nav, onLogout, footer, children }) {
           <div className="mt-auto">{footer}</div>
         </aside>
  
-        <main className="flex-1 p-5 md:p-8 space-y-6 min-w-0">{children}</main>
+        <main className="flex-1 p-5 md:p-8 flex flex-col gap-6 min-w-0">{children}</main>
       </div>
     </div>
   );
 }
- 

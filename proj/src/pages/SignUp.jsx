@@ -63,6 +63,7 @@ export default function SignUp() {
 
   return (
     <div
+      data-theme="dark"
       className="relative min-h-screen overflow-hidden font-sans text-white flex items-center justify-center p-4 md:p-8"
       style={{ background: "linear-gradient(135deg, #1b1360 0%, #0a0d22 45%, #1a2fa8 100%)" }}
     >

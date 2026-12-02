@@ -6,7 +6,7 @@ export default function CredentialCard({ entry, password, onReveal, onHide, onEd
   const revealed = password !== undefined;
  
   const btn =
-    "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-line text-muted hover:text-white hover:bg-panel-2 transition";
+    "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-line text-muted hover:text-ink hover:bg-panel-2 transition";
  
   function copy() {
     navigator.clipboard.writeText(password);
@@ -50,7 +50,7 @@ export default function CredentialCard({ entry, password, onReveal, onHide, onEd
         </button>
         <button
           onClick={onDelete}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-red-500/40 text-red-300 hover:bg-red-500/10 transition"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-danger/40 text-danger hover:bg-danger/10 transition"
         >
           <Trash2 size={14} /> Delete
         </button>

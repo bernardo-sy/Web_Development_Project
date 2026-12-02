@@ -1,22 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import PinTestPrompt from "../components/PinTestPrompt";
-
-import {
-  Home,
-  Lock,
-  //ScrollText,
-  Settings,
-  KeyRound,
-  ShieldCheck,
-  Clock,
-  ArrowRight,
-  Pencil,
-} from "lucide-react";
+import { Lock, KeyRound, ShieldCheck, Clock, ArrowRight, Pencil } from "lucide-react";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
-import AppShell from "../components/AppShell";
+import UserShell from "../components/UserShell";
 import StatCard from "../components/StatCard";
+import PinTestPrompt from "../components/PinTestPrompt";
  
 const fmtDate = (d) =>
   d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
@@ -24,7 +13,7 @@ const fmtTime = (d) =>
   d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
  
 export default function Dashboard() {
-  const { user, logout, pinTestDismissed } = useAuth();
+  const { user, pinTestDismissed } = useAuth();
   const [data, setData] = useState({ total: 0, entries: [] });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -71,31 +60,15 @@ export default function Dashboard() {
     .sort((a, b) => b.at - a.at)
     .slice(0, 4);
  
-  const nav = [
-    { label: "Dashboard", icon: Home, to: "/dashboard", active: true },
-    { label: "My Vault", icon: Lock, to: "/vault" },
-    { label: "Settings", icon: Settings, disabled: true },
-  ];
- 
-  const footer = (
-    <div className="bg-panel-2/60 border border-line rounded-2xl p-4 flex items-start gap-3">
-      <ShieldCheck className="text-green-400 shrink-0" size={28} />
-      <div>
-        <p className="text-sm font-semibold text-green-300">Stay Secure!</p>
-        <p className="text-xs text-muted">Keep your passwords safe and updated.</p>
-      </div>
-    </div>
-  );
- 
   return (
-    <AppShell nav={nav} onLogout={logout} footer={footer}>
+    <UserShell active="dashboard">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold font-serif">Dashboard</h1>
           <p className="text-sm text-muted">Welcome back, {displayName}!</p>
         </div>
         <div className="flex items-center gap-3 bg-panel-2/60 border border-line rounded-full pl-2 pr-4 py-1.5">
-          <span className="w-8 h-8 rounded-full bg-accent flex items-center justify-center text-xs font-bold">
+          <span className="w-8 h-8 rounded-full bg-accent flex items-center justify-center text-xs font-bold text-white">
             {initials}
           </span>
           <span className="text-sm hidden sm:inline">{user.email}</span>
@@ -103,7 +76,7 @@ export default function Dashboard() {
       </div>
  
       {error && (
-        <p className="text-sm text-red-300 bg-red-500/10 border border-red-500/30 p-3 rounded-xl">
+        <p className="text-sm text-danger bg-danger/10 border border-danger/30 p-3 rounded-xl">
           {error}
         </p>
       )}
@@ -117,13 +90,13 @@ export default function Dashboard() {
         />
         <StatCard
           icon={ShieldCheck}
-          color="bg-emerald-500"
+          color="bg-ok"
           label="Your Accounts"
           value={loading ? "…" : accounts}
         />
         <StatCard
           icon={Clock}
-          color="bg-orange-500"
+          color="bg-warn"
           label="Last Activity"
           value={loading ? "…" : latest ? fmtDate(new Date(latest)) : "None yet"}
         />
@@ -188,9 +161,8 @@ export default function Dashboard() {
           )}
         </div>
       </div>
+ 
       {!user.pinTested && !pinTestDismissed && <PinTestPrompt />}
-
-    </AppShell>
+    </UserShell>
   );
 }
- 

@@ -6,8 +6,9 @@ export default function StatCard({ icon: Icon, color, label, value }) {
       </div>
       <div className="min-w-0">
         <p className="text-xs text-muted">{label}</p>
-        <p className="text-xl font-bold font-serif text-white truncate">{value}</p>
+        <p className="text-xl font-bold font-serif text-ink truncate">{value}</p>
       </div>
     </div>
   );
 }
+ 

@@ -7,9 +7,10 @@ export default function Logo() {
         <Lock size={22} className="text-night" strokeWidth={2.5} />
       </div>
       <div className="font-serif leading-tight">
-        <p className="text-white font-bold text-base">Password Manager</p>
+        <p className="text-ink font-bold text-base">Password Manager</p>
         <p className="text-gold font-bold italic text-base">for Dummies</p>
       </div>
     </div>
   );
 }
+ 

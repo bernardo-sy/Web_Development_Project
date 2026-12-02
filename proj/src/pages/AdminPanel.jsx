@@ -4,24 +4,25 @@ import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import AppShell from "../components/AppShell";
 import PinModal from "../components/PinModal";
-
+import ThemePicker from "../components/ThemePicker";
+ 
 const STATUS_BADGE = {
-  active: "bg-green-500/15 text-green-300",
-  locked: "bg-yellow-500/15 text-yellow-300",
-  suspended: "bg-orange-500/15 text-orange-300",
+  active: "bg-ok/15 text-ok",
+  locked: "bg-warn/15 text-warn",
+  suspended: "bg-danger/15 text-danger",
 };
-
+ 
 const ACTION_BADGE = {
-  delete: "bg-red-500",
-  lock: "bg-blue-500",
-  unlock: "bg-green-500",
-  suspend: "bg-orange-500",
+  delete: "bg-danger/15 text-danger",
+  lock: "bg-info/15 text-info",
+  unlock: "bg-ok/15 text-ok",
+  suspend: "bg-warn/15 text-warn",
 };
-
+ 
 const ACTIVITY = {
   signup: {
     icon: UserPlus,
-    tile: "bg-green-500/15 text-green-300",
+    tile: "bg-ok/15 text-ok",
     text: "created an account",
   },
   password_added: {
@@ -30,9 +31,9 @@ const ACTIVITY = {
     text: "added a password to their vault",
   },
 };
-
+ 
 const LABEL = { lock: "Lock", suspend: "Suspend", unlock: "Unlock", delete: "Delete permanently" };
-
+ 
 const when = (d) =>
   new Date(d).toLocaleString(undefined, {
     month: "short",
@@ -41,7 +42,7 @@ const when = (d) =>
     hour: "numeric",
     minute: "2-digit",
   });
-
+ 
 function LogTable({ rows }) {
   if (rows.length === 0) {
     return <p className="text-sm text-muted">No admin actions yet.</p>;
@@ -68,7 +69,7 @@ function LogTable({ rows }) {
               <td className="pr-4">
                 <span
                   className={`px-2.5 py-1 rounded text-xs font-semibold capitalize ${
-                    ACTION_BADGE[l.action] || "bg-slate-500"
+                    ACTION_BADGE[l.action] || "bg-muted/15 text-muted"
                   }`}
                 >
                   {l.action}
@@ -83,10 +84,10 @@ function LogTable({ rows }) {
     </div>
   );
 }
-
+ 
 export default function AdminPanel() {
   const { admin, logout } = useAuth();
-  const [tab, setTab] = useState("dashboard"); // "dashboard" | "users" | "audit"
+  const [tab, setTab] = useState("dashboard"); // "dashboard" | "users" | "audit" | "settings"
   const [users, setUsers] = useState([]);
   const [logs, setLogs] = useState([]);
   const [activity, setActivity] = useState([]);
@@ -96,12 +97,12 @@ export default function AdminPanel() {
   const [reason, setReason] = useState("");
   const [askPin, setAskPin] = useState(false);
   const [busy, setBusy] = useState(false);
-
+ 
   function fail(err) {
     if (err.status === 401) return logout(); // admin session expired
     setError(err.message);
   }
-
+ 
   async function load() {
     try {
       const [u, l, a] = await Promise.all([
@@ -116,24 +117,24 @@ export default function AdminPanel() {
       fail(err);
     }
   }
-
+ 
   useEffect(() => {
     load();
   }, []);
-
+ 
   function open(target, type) {
     setPending({ target, type });
     setReason("");
     setError("");
     setNotice("");
   }
-
+ 
   // Step 1: reason entered, now ask for the PIN
   function submit(e) {
     e.preventDefault();
     setAskPin(true);
   }
-
+ 
   // Step 2: PIN verified, run the action with the one-time PIN token
   async function run(pinToken) {
     setAskPin(false);
@@ -163,7 +164,7 @@ export default function AdminPanel() {
       setBusy(false);
     }
   }
-
+ 
   const nav = [
     {
       label: "Dashboard",
@@ -176,9 +177,9 @@ export default function AdminPanel() {
     },
     { label: "Manage Users", icon: Users, active: tab === "users", onClick: () => setTab("users") },
     { label: "Audit Log", icon: ScrollText, active: tab === "audit", onClick: () => setTab("audit") },
-    { label: "System Settings", icon: Settings, disabled: true },
+    { label: "Settings", icon: Settings, active: tab === "settings", onClick: () => setTab("settings") },
   ];
-
+ 
   const footer = (
     <div className="bg-panel-2/60 border border-line rounded-2xl p-4">
       <p className="text-sm font-semibold text-gold flex items-center gap-2">
@@ -187,9 +188,9 @@ export default function AdminPanel() {
       <p className="text-xs text-muted mt-1">Manage users and monitor activity.</p>
     </div>
   );
-
-  const btn = "px-2.5 py-1 text-xs rounded-lg border border-line text-muted hover:text-white hover:bg-panel-2 transition";
-
+ 
+  const btn = "px-2.5 py-1 text-xs rounded-lg border border-line text-muted hover:text-ink hover:bg-panel-2 transition";
+ 
   return (
     <AppShell nav={nav} onLogout={logout} footer={footer}>
       <div className="flex items-start justify-between gap-4">
@@ -201,23 +202,23 @@ export default function AdminPanel() {
           {admin.email}
         </span>
       </div>
-
+ 
       {error && (
-        <p className="text-sm text-red-300 bg-red-500/10 border border-red-500/30 p-3 rounded-xl">
+        <p className="text-sm text-danger bg-danger/10 border border-danger/30 p-3 rounded-xl">
           {error}
         </p>
       )}
       {notice && (
-        <p className="text-sm text-green-300 bg-green-500/10 border border-green-500/30 p-3 rounded-xl">
+        <p className="text-sm text-ok bg-ok/10 border border-ok/30 p-3 rounded-xl">
           {notice}
         </p>
       )}
-
+ 
       {tab === "dashboard" && (
         <>
           <div className="bg-panel-2/60 border border-line rounded-2xl p-5 flex items-center gap-4">
             <div className="w-14 h-14 rounded-2xl bg-accent flex items-center justify-center shrink-0">
-              <Users size={26} />
+              <Users size={26} className="text-white" />
             </div>
             <div>
               <p className="font-bold font-serif text-lg">Users</p>
@@ -225,7 +226,7 @@ export default function AdminPanel() {
               <p className="text-3xl font-bold font-serif">{users.length}</p>
             </div>
           </div>
-
+ 
           <div className="bg-panel-2/60 border border-line rounded-2xl p-5">
             <h2 className="font-bold font-serif text-lg mb-4">Recent Activity</h2>
             {activity.length === 0 ? (
@@ -257,7 +258,7 @@ export default function AdminPanel() {
           </div>
         </>
       )}
-
+ 
       {tab === "users" && (
         <div className="bg-panel-2/60 border border-line rounded-2xl p-5">
           <h2 className="font-bold font-serif text-lg mb-3">Manage Users</h2>
@@ -299,7 +300,7 @@ export default function AdminPanel() {
                         )}
                         <button
                           onClick={() => open(u, "delete")}
-                          className="px-2.5 py-1 text-xs rounded-lg border border-red-500/40 text-red-300 hover:bg-red-500/10 transition"
+                          className="px-2.5 py-1 text-xs rounded-lg border border-danger/40 text-danger hover:bg-danger/10 transition"
                         >
                           Delete
                         </button>
@@ -312,30 +313,32 @@ export default function AdminPanel() {
           </div>
         </div>
       )}
-
+ 
       {tab === "audit" && (
         <div className="bg-panel-2/60 border border-line rounded-2xl p-5">
           <h2 className="font-bold font-serif text-lg mb-3">Audit Log</h2>
           <LogTable rows={logs} />
         </div>
       )}
-
+ 
+      {tab === "settings" && <ThemePicker />}
+ 
       {pending && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-40">
           <form
             onSubmit={submit}
-            className="bg-panel border border-line text-white rounded-2xl shadow-xl p-6 w-full max-w-sm space-y-4"
+            className="bg-panel border border-line text-ink rounded-2xl shadow-xl p-6 w-full max-w-sm space-y-4"
           >
             <h2 className="text-lg font-bold font-serif">
               {LABEL[pending.type]}: {pending.target.email}
             </h2>
             {pending.type === "delete" && (
-              <p className="text-sm text-red-300">
+              <p className="text-sm text-danger">
                 This permanently deletes the account and all of its saved passwords. It cannot be undone.
               </p>
             )}
             <textarea
-              className="w-full bg-night border border-line text-white rounded-xl px-3 py-2 text-sm placeholder:text-muted focus:outline-none focus:border-accent"
+              className="w-full bg-night border border-line text-ink rounded-xl px-3 py-2 text-sm placeholder:text-muted focus:outline-none focus:border-accent"
               rows={3}
               placeholder={pending.type === "unlock" ? "Reason (optional)" : "Reason (required)"}
               value={reason}
@@ -348,7 +351,7 @@ export default function AdminPanel() {
               <button
                 type="button"
                 onClick={() => setPending(null)}
-                className="px-4 py-2 rounded-xl border border-line text-muted hover:text-white"
+                className="px-4 py-2 rounded-xl border border-line text-muted hover:text-ink"
               >
                 Cancel
               </button>
@@ -365,7 +368,7 @@ export default function AdminPanel() {
           </form>
         </div>
       )}
-
+ 
       {askPin && (
         <PinModal
           endpoint="/admin/verify-pin"
@@ -376,4 +379,4 @@ export default function AdminPanel() {
     </AppShell>
   );
 }
-
+ 
