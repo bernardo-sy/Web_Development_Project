@@ -2,6 +2,9 @@ import { useState } from "react";
 import { api } from "../lib/api";
  
 export default function PinModal({ onVerified, onCancel, endpoint = "/auth/verify-pin" }) {
+  console.log("PinModal props:", { onVerified, onCancel });   // add
+  console.trace("PinModal rendered from");  
+
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -10,9 +13,10 @@ export default function PinModal({ onVerified, onCancel, endpoint = "/auth/verif
     e.preventDefault();
     setError("");
     setLoading(true);
+
+    let data;
     try {
-      const data = await api(endpoint, { method: "POST", body: { pin } });
-      onVerified(data.pinToken);
+      data = await api(endpoint, { method: "POST", body: { pin } });
     } catch (err) {
       setPin("");
       setError(
@@ -20,8 +24,20 @@ export default function PinModal({ onVerified, onCancel, endpoint = "/auth/verif
           ? `${err.message}. ${err.data.attemptsLeft} attempt(s) left.`
           : err.message
       );
-    } finally {
       setLoading(false);
+      return;
+    }
+    setLoading(false);
+
+    if (typeof onVerified !== "function") {
+      setError(`DEBUG: onVerified is ${typeof onVerified}, endpoint ${endpoint}`);
+      return;
+    }
+    try {
+      onVerified(data.pinToken);
+    } catch (err) {
+      console.error(err);
+      setError(`DEBUG: callback threw: ${err.message}`);
     }
   }
  
@@ -31,7 +47,7 @@ export default function PinModal({ onVerified, onCancel, endpoint = "/auth/verif
         onSubmit={handleSubmit}
         className="bg-panel border border-line text-white rounded-2xl shadow-xl p-6 w-full max-w-sm space-y-4"
       >
-        <h2 className="text-lg font-bold font-serif">Enter your PIN</h2>
+        <h2 className="text-lg font-bold font-serif">Enter your PIN (3)</h2>
         <p className="text-sm text-muted">This action needs your 6-digit PIN.</p>
  
         {error && (
